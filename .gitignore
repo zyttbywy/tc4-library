@@ -1,0 +1,32 @@
+# Eclipse/DAVE workspace metadata and generated indexes
+.metadata/
+
+# Build outputs and intermediate compiler files
+TC4/Debug/
+tmp/
+*.elf
+*.map
+*.o
+*.d
+*.lst
+
+# Generated logs and backup files
+*.log
+*.bak
+
+# Portable build staging and results
+.build/
+**/Debug/
+**/Release/
+**/__pycache__/
+*.pyc
+
+# Private machine and network configuration
+**/wifi_spi_local.h
+*.launch
+
+# Local hardware reference PDFs remain in the workspace
+/资料/
+
+# Windows desktop tool build products
+/tools/TC4Downloader/bin/

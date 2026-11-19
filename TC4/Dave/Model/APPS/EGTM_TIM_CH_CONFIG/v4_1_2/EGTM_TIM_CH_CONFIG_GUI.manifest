@@ -1,0 +1,201 @@
+package Model.APPS.EGTM_TIM_CH_CONFIG.v4_1_2;
+// Import statements
+import ifx.davex.app.manifest.*
+
+abstract class EGTM_TIM_CH_CONFIG_GUI extends AppManifest {
+
+    /* IMPORTANT NOTE: This is an auto generated file, please do not edit manually. */
+    /* User modifications in the GUI editor will be updated here automatically.     */
+    /* Manually editing the contents of this file will corrupt the APP SDK project. */
+
+	/* Begin : UI variable section */
+	 public GTab gtab_general;
+	 public GTab gtab_filter;
+	 public GTab gtab_lut;
+	 public GTab gtab_interrupts;
+	 public GTab gtab_advance;
+	 public GInteger ginteger_rise_time;
+	 public GInteger ginteger_fall_time;
+	 public GInteger ginteger_lut_conf;
+	 public GCombo gcombo_clk_source;
+	 public GCombo gcombo_mode;
+	 public GCombo gcombo_tim_input;
+	 public GCombo gcombo_val_in;
+	 public GCombo gcombo_ext_capture;
+	 public GCombo gcombo_gpr0;
+	 public GCombo gcombo_gpr1;
+	 public GCombo gcombo_cnts;
+	 public GCombo gcombo_dsl;
+	 public GCombo gcombo_flt_freq;
+	 public GCombo gcombo_rise_flt_mode;
+	 public GCombo gcombo_rise_counter_type;
+	 public GCombo gcombo_fall_flt_mode;
+	 public GCombo gcombo_fall_counter_type;
+	 public GCombo gcombo_lut1;
+	 public GCombo gcombo_lut2;
+	 public GCombo gcombo_interrupt_mode;
+	 public GCombo gcombo_tbu_sel;
+	 public GCombo gcombo_ecnt_ofl;
+	 public GFloat gfloat_src_clk;
+	 public GString gstring_lut0;
+	 public GCheck gcheck_isl;
+	 public GCheck gcheck_filter;
+	 public GCheck gcheck_lut;
+	 public GCheck gcheck_imm_start;
+	 public GCheck gcheck_enable_interrupt;
+	 public GCheck gcheck_new_value;
+	 public GCheck gcheck_edge_counter_overflow;
+	 public GCheck gcheck_counter_overflow;
+	 public GCheck gcheck_gpr_overflow;
+	 public GCheck gcheck_timeout_event;
+	 public GCheck gcheck_glitch_evt;
+	 public GCheck gcheck_en_osm;
+	 public GCheck gcheck_ecnt_rst;
+	 public GCheck gcheck_ext_cap;
+	 public GCheck gcheck_swap_cap;
+	 public GCheck gcheck_prev_ch;
+	 public GLabel glabel_clk_source;
+	 public GLabel glabel_src_clk;
+	 public GLabel glabel_mode;
+	 public GLabel glabel_tim_input;
+	 public GLabel glabel_val_in;
+	 public GLabel glabel_ext_capture;
+	 public GLabel glabel_gpr0;
+	 public GLabel glabel_gpr1;
+	 public GLabel glabel_cnts;
+	 public GLabel glabel_dsl;
+	 public GLabel glabel_isl;
+	 public GLabel glabel_filter;
+	 public GLabel glabel_lut;
+	 public GLabel glabel_imm_start;
+	 public GLabel glabel_flt_freq;
+	 public GLabel glabel_rise_flt_mode;
+	 public GLabel glabel_rise_counter_type;
+	 public GLabel glabel_rise_time;
+	 public GLabel glabel_fall_filter_mode;
+	 public GLabel glabel_fall_counter_type;
+	 public GLabel glabel_fall_time;
+	 public GLabel glabel_lut0;
+	 public GLabel glabel_lut1;
+	 public GLabel glabel_lut2;
+	 public GLabel glabel_lut_conf;
+	 public GLabel glabel_enable_interrupt;
+	 public GLabel glabel_interrupt_mode;
+	 public GLabel glabel_new_value;
+	 public GLabel glabel_edge_counter_overflow;
+	 public GLabel glabel_counter_overflow;
+	 public GLabel glabel_gpr_overflow;
+	 public GLabel glabel_timeout_event;
+	 public GLabel glabel_glitch_evt;
+	 public GLabel glabel_en_osm;
+	 public GLabel glabel_tbu_sel;
+	 public GLabel glabel_ecnt_rst;
+	 public GLabel glabel_ecnt_ofl;
+	 public GLabel glabel_ext_cap;
+	 public GLabel glabel_swap_cap;
+	 public GLabel glabel_prev_ch;
+	 public GGroup ggroup_2;
+	 public GGroup ggroup_20;
+	 public GGroup ggroup_1;
+	 public GGroup ggroup_fall_edge;
+	 public GGroup ggroup_3;
+	 public GGroup ggroup_8;
+
+	 public EGTM_TIM_CH_CONFIG_GUI(DaveEnv daveEnv){
+
+	 gtab_general = GTab(widgetName: "gtab_general", text: "General Settings", enabled: true, visible: true)
+	 gtab_filter = GTab(widgetName: "gtab_filter", text: "Filter Settings", enabled: true, visible: true)
+	 gtab_lut = GTab(widgetName: "gtab_lut", text: "LUT Settings", enabled: true, visible: true)
+	 gtab_interrupts = GTab(widgetName: "gtab_interrupts", text: "Event Settings", enabled: true, visible: true)
+	 gtab_advance = GTab(widgetName: "gtab_advance", text: "Advanced Settings", enabled: true, visible: true)
+	 ginteger_rise_time = GInteger(widgetName: "ginteger_rise_time", value: 0, minValue: 0, maxValue: 16777215, enabled: true, visible: true, isMandatoryValue: false)
+	 ginteger_fall_time = GInteger(widgetName: "ginteger_fall_time", value: 0, minValue: 0, maxValue: 16777215, enabled: true, visible: true, isMandatoryValue: false)
+	 ginteger_lut_conf = GInteger(widgetName: "ginteger_lut_conf", value: 0, minValue: 00, maxValue: 255, enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_clk_source = GCombo(widgetName: "gcombo_clk_source", options: ["CMU_CLK0","CMU_CLK1","CMU_CLK2","CMU_CLK3","CMU_CLK4","CMU_CLK5","CMU_CLK6","CMU_CLK7"], value: "CMU_CLK0", enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_mode = GCombo(widgetName: "gcombo_mode", options: ["PWM Measurement","Pulse Integration","Input Event","Input Prescaler","Bit Compression","Gated Periodic","Serial Shift"], value: "PWM Measurement", enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_tim_input = GCombo(widgetName: "gcombo_tim_input", options: ["External Signal (TIM_IN)","AUX_IN","TIM_IN of Previous Ch","Software Defined"], value: "External Signal (TIM_IN)", enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_val_in = GCombo(widgetName: "gcombo_val_in", options: ["L","H"], value: "L", enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_ext_capture = GCombo(widgetName: "gcombo_ext_capture", options: ["NEW_VAL_IRQ of Following Ch","AUX_IN","CNTOFL_IRQ of Following Ch","CICTRL = 1","ECNTOFL_IRQ of Following Ch","TODET_IRQ of Following Ch","GLITCHDET_IRQ of Following Ch","GPROFL_IRQ of Following Ch","CMU_CLK selected by Following Ch","REDGE_DET of Following Ch","FEDGE_DET of Following Ch","FEDGE_DET or REDGE_DET of Following Ch"], value: "NEW_VAL_IRQ of Following Ch", enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_gpr0 = GCombo(widgetName: "gcombo_gpr0", options: ["TBU_TS0","TBU_TS1","TBU_TS2","CNTS/FOUT","ECNT","TIM_INP_VAL"], value: "CNTS/FOUT", enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_gpr1 = GCombo(widgetName: "gcombo_gpr1", options: ["TBU_TS0","TBU_TS1","TBU_TS2","CNT","ECNT","TIM_INP_VAL/FOUT"], value: "CNT", enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_cnts = GCombo(widgetName: "gcombo_cnts", options: ["CNT","FOUT","TBU_TS0","TIM_IN"], value: "CNT", enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_dsl = GCombo(widgetName: "gcombo_dsl", options: ["Start on Falling Edge","Start on Rising Edge","Shift Left","Shift Right"], value: "Start on Falling Edge", enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_flt_freq = GCombo(widgetName: "gcombo_flt_freq", options: ["CMU_CLK0","CMU_CLK1","CMU_CLK6","CMU_CLK7"], value: "CMU_CLK0", enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_rise_flt_mode = GCombo(widgetName: "gcombo_rise_flt_mode", options: ["Immediate Edge Propagation","Individual Deglitch Time"], value: "Immediate Edge Propagation", enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_rise_counter_type = GCombo(widgetName: "gcombo_rise_counter_type", options: ["Up Down","Hold","Reset"], value: "Up Down", enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_fall_flt_mode = GCombo(widgetName: "gcombo_fall_flt_mode", options: ["Immediate Edge Propagation","Individual Deglitch Time"], value: "Immediate Edge Propagation", enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_fall_counter_type = GCombo(widgetName: "gcombo_fall_counter_type", options: ["Up Down","Hold","Reset"], value: "Up Down", enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_lut1 = GCombo(widgetName: "gcombo_lut1", options: ["AUX_IN","External Signal (TIM_IN)","TIM_IN of Previous Ch"], value: "AUX_IN", enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_lut2 = GCombo(widgetName: "gcombo_lut2", options: ["EXT_CAPTURE","F_OUT of Previous Ch","TSSM Mode"], value: "EXT_CAPTURE", enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_interrupt_mode = GCombo(widgetName: "gcombo_interrupt_mode", options: ["Level","Pulse","Pulse Notify","Single Pulse"], value: "Pulse Notify", enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_tbu_sel = GCombo(widgetName: "gcombo_tbu_sel", options: ["Use TBU_TS0 (23..0)","Use TBU_TS0 (26..3)"], value: "Use TBU_TS0 (23..0)", enabled: true, visible: true, isMandatoryValue: false)
+	 gcombo_ecnt_ofl = GCombo(widgetName: "gcombo_ecnt_ofl", options: ["8 bit","Full Range"], value: "8 bit", enabled: true, visible: true, isMandatoryValue: false)
+	 gfloat_src_clk = GFloat(widgetName: "gfloat_src_clk", value: 100, minValue: Double.NEGATIVE_INFINITY, maxValue: Double.POSITIVE_INFINITY, enabled: false, visible: true, isMandatoryValue: false)
+	 gstring_lut0 = GString(widgetName: "gstring_lut0", value: "", enabled: true, visible: true, isMandatoryValue: false)
+	 gcheck_isl = GCheck(widgetName: "gcheck_isl", value: false, enabled: true, visible: true)
+	 gcheck_filter = GCheck(widgetName: "gcheck_filter", value: false, enabled: true, visible: true)
+	 gcheck_lut = GCheck(widgetName: "gcheck_lut", value: false, enabled: true, visible: true)
+	 gcheck_imm_start = GCheck(widgetName: "gcheck_imm_start", value: false, enabled: true, visible: true)
+	 gcheck_enable_interrupt = GCheck(widgetName: "gcheck_enable_interrupt", value: false, enabled: true, visible: true)
+	 gcheck_new_value = GCheck(widgetName: "gcheck_new_value", value: false, enabled: true, visible: true)
+	 gcheck_edge_counter_overflow = GCheck(widgetName: "gcheck_edge_counter_overflow", value: false, enabled: true, visible: true)
+	 gcheck_counter_overflow = GCheck(widgetName: "gcheck_counter_overflow", value: false, enabled: true, visible: true)
+	 gcheck_gpr_overflow = GCheck(widgetName: "gcheck_gpr_overflow", value: false, enabled: true, visible: true)
+	 gcheck_timeout_event = GCheck(widgetName: "gcheck_timeout_event", value: false, enabled: true, visible: true)
+	 gcheck_glitch_evt = GCheck(widgetName: "gcheck_glitch_evt", value: false, enabled: true, visible: true)
+	 gcheck_en_osm = GCheck(widgetName: "gcheck_en_osm", value: false, enabled: true, visible: true)
+	 gcheck_ecnt_rst = GCheck(widgetName: "gcheck_ecnt_rst", value: false, enabled: true, visible: true)
+	 gcheck_ext_cap = GCheck(widgetName: "gcheck_ext_cap", value: false, enabled: true, visible: true)
+	 gcheck_swap_cap = GCheck(widgetName: "gcheck_swap_cap", value: false, enabled: true, visible: true)
+	 gcheck_prev_ch = GCheck(widgetName: "gcheck_prev_ch", value: false, enabled: true, visible: true)
+	 glabel_clk_source = GLabel(widgetName: "glabel_clk_source", text: "Source Clock", enabled: true, visible: true)
+	 glabel_src_clk = GLabel(widgetName: "glabel_src_clk", text: "Clock source frequency [MHz]", enabled: true, visible: true)
+	 glabel_mode = GLabel(widgetName: "glabel_mode", text: "TIM Mode", enabled: true, visible: true)
+	 glabel_tim_input = GLabel(widgetName: "glabel_tim_input", text: "TIM Input Selection", enabled: true, visible: true)
+	 glabel_val_in = GLabel(widgetName: "glabel_val_in", text: "Initial Level", enabled: true, visible: true)
+	 glabel_ext_capture = GLabel(widgetName: "glabel_ext_capture", text: "EXT Capture Source", enabled: true, visible: true)
+	 glabel_gpr0 = GLabel(widgetName: "glabel_gpr0", text: "GPR0 Capture Source", enabled: true, visible: true)
+	 glabel_gpr1 = GLabel(widgetName: "glabel_gpr1", text: "GPR1 Capture Source", enabled: true, visible: true)
+	 glabel_cnts = GLabel(widgetName: "glabel_cnts", text: "CNTS Capture Source", enabled: true, visible: true)
+	 glabel_dsl = GLabel(widgetName: "glabel_dsl", text: "Signal Level Control", enabled: true, visible: true)
+	 glabel_isl = GLabel(widgetName: "glabel_isl", text: "Ignore Signal Level", enabled: true, visible: true)
+	 glabel_filter = GLabel(widgetName: "glabel_filter", text: "Enable Filter", enabled: true, visible: true)
+	 glabel_lut = GLabel(widgetName: "glabel_lut", text: "Enable LUT", enabled: true, visible: true)
+	 glabel_imm_start = GLabel(widgetName: "glabel_imm_start", text: "Immediate Start", enabled: true, visible: true)
+	 glabel_flt_freq = GLabel(widgetName: "glabel_flt_freq", text: "Filter Frequency", enabled: true, visible: true)
+	 glabel_rise_flt_mode = GLabel(widgetName: "glabel_rise_flt_mode", text: "Filter Mode", enabled: true, visible: true)
+	 glabel_rise_counter_type = GLabel(widgetName: "glabel_rise_counter_type", text: "Counter Operation Type", enabled: true, visible: true)
+	 glabel_rise_time = GLabel(widgetName: "glabel_rise_time", text: "Filter Rise Time", enabled: true, visible: true)
+	 glabel_fall_filter_mode = GLabel(widgetName: "glabel_fall_filter_mode", text: "Filter Mode", enabled: true, visible: true)
+	 glabel_fall_counter_type = GLabel(widgetName: "glabel_fall_counter_type", text: "Counter Operation Type", enabled: true, visible: true)
+	 glabel_fall_time = GLabel(widgetName: "glabel_fall_time", text: "Filter Fall Time", enabled: true, visible: true)
+	 glabel_lut0 = GLabel(widgetName: "glabel_lut0", text: "LUT Input 0", enabled: true, visible: true)
+	 glabel_lut1 = GLabel(widgetName: "glabel_lut1", text: "LUT Input 1", enabled: true, visible: true)
+	 glabel_lut2 = GLabel(widgetName: "glabel_lut2", text: "LUT Input 2", enabled: true, visible: true)
+	 glabel_lut_conf = GLabel(widgetName: "glabel_lut_conf", text: "LUT Configuration", enabled: true, visible: true)
+	 glabel_enable_interrupt = GLabel(widgetName: "glabel_enable_interrupt", text: "Enable Interrupts", enabled: true, visible: true)
+	 glabel_interrupt_mode = GLabel(widgetName: "glabel_interrupt_mode", text: "Interrupt Mode", enabled: true, visible: true)
+	 glabel_new_value = GLabel(widgetName: "glabel_new_value", text: "New Value", enabled: true, visible: true)
+	 glabel_edge_counter_overflow = GLabel(widgetName: "glabel_edge_counter_overflow", text: "Edge Counter Overflow", enabled: true, visible: true)
+	 glabel_counter_overflow = GLabel(widgetName: "glabel_counter_overflow", text: "Counter Overflow", enabled: true, visible: true)
+	 glabel_gpr_overflow = GLabel(widgetName: "glabel_gpr_overflow", text: "GPR Overflow", enabled: true, visible: true)
+	 glabel_timeout_event = GLabel(widgetName: "glabel_timeout_event", text: "Timeout Event", enabled: true, visible: true)
+	 glabel_glitch_evt = GLabel(widgetName: "glabel_glitch_evt", text: "Glitch Event", enabled: true, visible: true)
+	 glabel_en_osm = GLabel(widgetName: "glabel_en_osm", text: "Enable One Shot Mode", enabled: true, visible: true)
+	 glabel_tbu_sel = GLabel(widgetName: "glabel_tbu_sel", text: "TBU Selection", enabled: true, visible: true)
+	 glabel_ecnt_rst = GLabel(widgetName: "glabel_ecnt_rst", text: "Edge Counter Reset", enabled: true, visible: true)
+	 glabel_ecnt_ofl = GLabel(widgetName: "glabel_ecnt_ofl", text: "Extended Edge Counter Overflow ", enabled: true, visible: true)
+	 glabel_ext_cap = GLabel(widgetName: "glabel_ext_cap", text: "Enable External Capture", enabled: true, visible: true)
+	 glabel_swap_cap = GLabel(widgetName: "glabel_swap_cap", text: "Swap Capture", enabled: true, visible: true)
+	 glabel_prev_ch = GLabel(widgetName: "glabel_prev_ch", text: "Use Previous Channel for Measurement", enabled: true, visible: true)
+	 ggroup_2 = GGroup(widgetName: "ggroup_2", text: "Channel Configuration", enabled: true, visible: true)
+	 ggroup_20 = GGroup(widgetName: "ggroup_20", text: "Filter Frequency", enabled: true, visible: true)
+	 ggroup_1 = GGroup(widgetName: "ggroup_1", text: "Rising Edge", enabled: true, visible: true)
+	 ggroup_fall_edge = GGroup(widgetName: "ggroup_fall_edge", text: "Falling Edge", enabled: true, visible: true)
+	 ggroup_3 = GGroup(widgetName: "ggroup_3", text: "LUT Settings", enabled: true, visible: true)
+	 ggroup_8 = GGroup(widgetName: "ggroup_8", text: "Advanced Settings", enabled: true, visible: true)
+
+
+	 }
+	/* End : UI variable section */
+}

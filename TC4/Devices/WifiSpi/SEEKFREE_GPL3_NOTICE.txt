@@ -1,0 +1,12 @@
+This Wi-Fi SPI protocol implementation is derived from the SeekFree TC4D7
+Open Source Library zf_device_wifi_spi driver. The original implementation is
+Copyright (c) 2026 Chengdu SeekFree Technology Co., Ltd. and is distributed
+under GNU GPL version 3 or, at your option, any later version.
+
+Source reference:
+C:/Users/Logic/Downloads/TC4_Vision_Library/Example/
+E06_camera_wifi_spi_demo/E06_tc4_camera_wifi_spi_project/
+zf_libraries/zf_device/zf_device_wifi_spi.c
+
+Redistributions and modified versions must retain the original copyright
+notice and comply with the GNU GPL.

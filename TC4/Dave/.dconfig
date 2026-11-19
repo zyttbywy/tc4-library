@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<ProjectConfig>
+    <ResourceReserve/>
+    <Solver>
+        <SolverBndMap>
+            <BindMap MUri="peripheral/clock/0/ccu" Proxy="app/CLOCK/0/hwres_clockctrl_ccu"/>
+            <BindMap MUri="peripheral/egtm/0/cluster/0/tim/ch/1" Proxy="app/EGTM_TIM_CH_CONFIG/1/hwres_egtm_tim_slice"/>
+            <BindMap MUri="peripheral/egtm/0/cluster/0/tim/ch/0" Proxy="app/EGTM_TIM_CH_CONFIG/0/hwres_egtm_tim_slice"/>
+            <BindMap MUri="peripheral/egtm/0/common" Proxy="app/EGTM_GENERIC/0/hwres_egtm_common"/>
+            <BindMap MUri="peripheral/clock/0/perpll" Proxy="app/CLOCK/0/hwres_clockctrl_peripll"/>
+            <BindMap MUri="peripheral/clock/0/extclk" Proxy="app/CLOCK/0/hwres_clockctrl_extclk"/>
+            <BindMap MUri="peripheral/clock/0/osc" Proxy="app/CLOCK/0/hwres_clockctrl_osc"/>
+            <BindMap MUri="peripheral/clock/0/syspll" Proxy="app/CLOCK/0/hwres_clockctrl_syspll"/>
+            <BindMap MUri="peripheral/clock/0/clkmon" Proxy="app/CLOCK/0/hwres_clockctrl_clkmon"/>
+        </SolverBndMap>
+    </Solver>
+</ProjectConfig>

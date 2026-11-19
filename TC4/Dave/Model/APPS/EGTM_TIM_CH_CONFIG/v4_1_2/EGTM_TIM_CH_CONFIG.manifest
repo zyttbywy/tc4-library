@@ -1,0 +1,338 @@
+package Model.APPS.EGTM_TIM_CH_CONFIG.v4_1_2;
+// Import statements
+import ifx.davex.app.manifest.*
+
+/*************** Revision History **********************************************
+ Version      Date          Description
+ 4.1.2        12-Jun-2026   - Initial version
+ *******************************************************************************/
+
+class  EGTM_TIM_CH_CONFIG extends EGTM_TIM_CH_CONFIG_GUI
+{
+	/* Note  : Following APP properties are mandatory and important */
+
+	/* Begin : APP property section */
+
+	/**
+	 * APP version
+	 * Format: a string with three digit separated by a dot.
+	 */
+	def version			   = '4.1.2'
+
+	/**
+	 * APP categories declaration.
+	 * It is list of strings. Subcategories are separated by slash.
+	 * No limits on number of categories and subcategories depth.
+	 */
+	def categoriesDescription = ["Timer"]
+
+	/**
+	 * Minimum DAVE version required for this APP.
+	 *
+	 * It is string with three digit separated by a dot.
+	 */
+	def minDaveVersion			 = '4.2.4'
+
+	/**
+	 * Keywords used by search feature in APPs selection view
+	 *
+	 * It is a list of string.
+	 */
+	def keywords	  = ['EGTM', 'GTM', 'Enhanced', 'TIM']
+
+	/**
+	 * softwareIDs is used to declare which devices are compatible with this APP.
+	 * It is a map with key a string containing a pattern that shall match the SW id of
+	 * the device and as value the minimal version of the APP.
+	 */
+
+	def softwareIDs       = [
+		"TC4.9.*.*":"1.0.0",
+		"TC4.D.*.*":"1.0.0",
+		"TC4.8.*.*":"1.0.0",
+		"TC4.6.*.*":"1.0.0",
+		"TC4.E.*.*":"1.0.0",
+		"TC4.P.*.*":"1.0.0",
+		"TC4.4.*.*":"1.0.0",
+		"TC4.Z.*.*":"1.0.0"]
+
+	/**
+	 * Singleton property:
+	 * When it is true the APP can be instantiated only once.
+	 */
+	def singleton	  = false
+
+
+	/**
+	 * initProvider property
+	 * It shall be true to add a call to <AppName>_Init()
+	 */
+	def initProvider  = true
+
+	/**
+	 * Deprecated APP
+	 * Set it to true to indicate that the APP shall be not used for new projects.
+	 */
+	def deprecated	  = false
+
+	/**
+	 * Sharable property.
+	 * It shall be true to allows multiple APPs to require the same instance of this APP.
+	 */
+	def sharable	  = false
+
+	/**
+	 *	APP function description.
+	 */
+	def description = "This APP is used to configure eGTM TIM channel"
+
+	/* End	 : APP property section */
+
+	/* Begin : User APP property section */
+
+	/* End	 : User APP property section */
+
+	/*-----------------------------------Begin : APP User variable section---------------------------------------------------------*/
+
+	MVirtualResourceGroup hwres_egtm_tim_slice
+
+	MRequiredApp   appres_egtm_generic
+
+	MVirtualSignal vs_egtm_tim_slice_in
+	MVirtualSignal vs_egtm_tim_slice_auxin
+	MVirtualSignal vs_egtm_tim_slice_interrupt
+	MVirtualSignal vs_egtm_tim_slice_ext_capture
+
+	GString gstring_series = GString()
+	GCheck gcheck_input_enable = GCheck()
+
+	/*-----------------------------------End : APP User variable section---------------------------------------------------------*/
+
+	/* Begin : APP Constructor */
+	public EGTM_TIM_CH_CONFIG(DaveEnv daveEnv)
+	{
+		/* The device series is used in the template file */
+		gstring_series.value = daveEnv.project.selectedDevice.deviceId.softwareId.split("\\.")[1]
+
+		/* ---------------------------------------------------------- */
+		/* ------------ Hardware resource consumption block --------- */
+		/* ---------------------------------------------------------- */
+
+		SolverVariable sv_tim_cluster_range
+		sv_tim_cluster_range = SolverVariable()
+
+		/* ------------ TBU_TS0(26..3) TBU selection is available only for TIM cluster 0 --------- */
+		addUriElementRangeConstraint(sv_tim_cluster_range, MF({
+			List clslist
+			if (gcombo_tbu_sel.value == "Use TBU_TS0 (26..3)")
+			{
+				clslist = [0]
+			}
+			else
+			{
+				/*	Max available TIM cluster in TC4x is 3;
+				 *	solver automatically limits to the cluster available for the device	 */
+				clslist = [0, 1, 2]
+			}
+			(List) clslist
+		}, List))
+
+		hwres_egtm_tim_slice = MVirtualResourceGroup("Channel", ["peripheral", "egtm", "0", "cluster", sv_tim_cluster_range, "tim", "ch", "*"], true)
+		/* ---------------------------------------------------------- */
+		/* ------------ App consumption Block ----------------------- */
+		/* ---------------------------------------------------------- */
+		appres_egtm_generic = MRequiredApp("EGTM_GENERIC", "EGTM_GENERIC APP", RSHARABLE, "4.1.2")
+
+		/* ---------------------------------------------------------- */
+		/* -------------- APP IO Signals ---------------------------- */
+		/* ---------------------------------------------------------- */
+
+		/* --------------TIM related signals ---------------------- */
+
+		vs_egtm_tim_slice_in = MVirtualSignal(hwres_egtm_tim_slice, "IN", "timin",
+			MF({((gcombo_tim_input.value == "External Signal (TIM_IN)") || (gcombo_lut1.value == "External Signal (TIM_IN)"))}, Boolean),
+			MF({((gcombo_tim_input.value == "External Signal (TIM_IN)") || (gcombo_lut1.value == "External Signal (TIM_IN)"))}, Boolean))
+		vs_egtm_tim_slice_auxin = MVirtualSignal(hwres_egtm_tim_slice, "AUXIN", "auxin",
+			MF({((gcombo_tim_input.value == "AUX_IN") || (gcombo_lut1.value == "AUX_IN"))}, Boolean),
+			MF({((gcombo_tim_input.value == "AUX_IN") || (gcombo_lut1.value == "AUX_IN"))}, Boolean))
+		vs_egtm_tim_slice_ext_capture = MVirtualSignal(hwres_egtm_tim_slice, "EXTCAP", "ext_capture", true, true)
+		vs_egtm_tim_slice_interrupt = MVirtualSignal(hwres_egtm_tim_slice, "INT", "irq",
+			MF({gcheck_enable_interrupt.value}, Boolean), MF({gcheck_enable_interrupt.value}, Boolean))
+
+		/*-------------------------------------------------------------------------------------------------------------------------------------------*/
+		/*								   Virtual Signals Definitions																				 */
+		/*-------------------------------------------------------------------------------------------------------------------------------------------*/
+
+		/* -------------- Connection Constraints ---------------------- */
+
+		/* -------------------------------------------------------- */
+		/* ------------ APP Configuration ------------------------- */
+		/* -------------------------------------------------------- */
+		gcombo_tbu_sel.enabled = MF({hwres_egtm_tim_slice.getSolverUri()[6] == "0"}, Boolean)
+
+		gfloat_src_clk.value = MF({  /* clock in MHz */
+			if (gcombo_clk_source.value == "CMU_CLK0") {
+				return appres_egtm_generic.getVal(["gfloat_CMU_CLK0_hz", "value"]) / 1000000;
+			}
+			if (gcombo_clk_source.value == "CMU_CLK1") {
+				return appres_egtm_generic.getVal(["gfloat_CMU_CLK1_hz", "value"]) / 1000000;
+			}
+			if (gcombo_clk_source.value == "CMU_CLK2") {
+				return appres_egtm_generic.getVal(["gfloat_CMU_CLK2_hz", "value"]) / 1000000;
+			}
+			if (gcombo_clk_source.value == "CMU_CLK3") {
+				return appres_egtm_generic.getVal(["gfloat_CMU_CLK3_hz", "value"]) / 1000000;
+			}
+			if (gcombo_clk_source.value == "CMU_CLK4") {
+				return appres_egtm_generic.getVal(["gfloat_CMU_CLK4_hz", "value"]) / 1000000;
+			}
+			if (gcombo_clk_source.value == "CMU_CLK5") {
+				return appres_egtm_generic.getVal(["gfloat_CMU_CLK5_hz", "value"]) / 1000000;
+			}
+			if (gcombo_clk_source.value == "CMU_CLK6") {
+				return appres_egtm_generic.getVal(["gfloat_CMU_CLK6_hz", "value"]) / 1000000;
+			}
+			if (gcombo_clk_source.value == "CMU_CLK7") {
+				return appres_egtm_generic.getVal(["gfloat_CMU_CLK7_hz", "value"]) / 1000000;
+			}
+			return 0.0
+		}, Float)
+		
+		gcheck_input_enable.value = MF({
+			switch(gcombo_clk_source.value) {
+			case "CMU_CLK0":
+				return(appres_egtm_generic.getVal(["gcheck_CMU_CLK0", "value"]))
+			case "CMU_CLK1":
+				return(appres_egtm_generic.getVal(["gcheck_CMU_CLK1", "value"]))
+			case "CMU_CLK2":
+				return(appres_egtm_generic.getVal(["gcheck_CMU_CLK2", "value"]))
+			case "CMU_CLK3":
+				return(appres_egtm_generic.getVal(["gcheck_CMU_CLK3", "value"]))
+			case "CMU_CLK4":
+				return(appres_egtm_generic.getVal(["gcheck_CMU_CLK4", "value"]))
+			case "CMU_CLK5":
+				return(appres_egtm_generic.getVal(["gcheck_CMU_CLK5", "value"]))
+			case "CMU_CLK6":
+				return(appres_egtm_generic.getVal(["gcheck_CMU_CLK6", "value"]))
+			case "CMU_CLK7":
+				return(appres_egtm_generic.getVal(["gcheck_CMU_CLK7", "value"]))
+			case "tdu_sample_evt":	// TODO: It is currently not contained in the options, but when TDU feature is enabled, it has to be added
+				return true
+			default:
+				return false
+			}
+		}, Boolean)
+
+		glabel_val_in.enabled = MF({gcombo_tim_input.value == "Software Defined"}, Boolean)
+		gcombo_val_in.enabled = MF({gcombo_tim_input.value == "Software Defined"}, Boolean)
+		glabel_cnts.enabled = MF({
+			Boolean enable
+			if((gcombo_mode.value == "Pulse Integration")||(gcombo_mode.value == "Gated Periodic")||(gcombo_mode.value == "Bit Compression"))
+			{
+				enable = false
+			}
+			else
+			{
+				enable = true
+			}
+			return(enable)
+		}, Boolean)
+		gcombo_cnts.enabled = MF({
+			Boolean enable
+			if((gcombo_mode.value == "Pulse Integration")||(gcombo_mode.value == "Gated Periodic")||(gcombo_mode.value == "Bit Compression"))
+			{
+				enable = false
+			}
+			else
+			{
+				enable = true
+			}
+			return(enable)
+		}, Boolean)
+		gcombo_cnts.options = MF({
+			List cnts
+			if (gcombo_mode.value == "Serial Shift")
+			{
+				cnts = ["FOUT", "TIM_IN"];
+			}
+			else
+			{
+				cnts = ["CNT", "TBU_TS0"];
+			}
+			(List) cnts
+		}, List)
+		gcombo_dsl.options = MF({
+			List dsl
+			if (gcombo_mode.value == "Serial Shift")
+			{
+				dsl = ["Shift Left", "Shift Right"];
+			}
+			else
+			{
+				dsl = ["Start on Falling Edge", "Start on Rising Edge"];
+			}
+			(List) dsl
+		}, List)
+
+		gtab_filter.visible = MF({gcheck_filter.value}, Boolean)
+		glabel_rise_counter_type.enabled =	MF({gcombo_rise_flt_mode.value == "Individual Deglitch Time"}, Boolean)
+		gcombo_rise_counter_type.enabled =	MF({gcombo_rise_flt_mode.value == "Individual Deglitch Time"}, Boolean)
+		glabel_fall_counter_type.enabled =	MF({gcombo_fall_flt_mode.value == "Individual Deglitch Time"}, Boolean)
+		gcombo_fall_counter_type.enabled =	MF({gcombo_fall_flt_mode.value == "Individual Deglitch Time"}, Boolean)
+
+		gtab_lut.visible	= MF({gcheck_lut.value}, Boolean)
+		gstring_lut0.value	= MF({gcombo_tim_input.value}, String)
+		gcombo_lut1.options = MF({
+			List lut1
+			if((gcombo_tim_input.value == "External Signal (TIM_IN)") || (gcombo_tim_input.value == "TIM_IN of Previous Ch"))
+			{
+				if(gcheck_lut.value == false)
+				{
+					lut1 = ["AUX_IN", "External Signal (TIM_IN)", "TIM_IN of Previous Ch"];
+				}
+				else
+				{
+					lut1 = ["AUX_IN"];
+				}
+			}
+			else
+			{
+				if(gcheck_lut.value == false)
+				{
+					lut1 = ["AUX_IN", "External Signal (TIM_IN)", "TIM_IN of Previous Ch"];
+				}
+				else
+				{
+					lut1 = ["External Signal (TIM_IN)", "TIM_IN of Previous Ch"];
+				}
+			}
+			(List) lut1
+		}, List)
+
+		glabel_interrupt_mode.enabled = MF({gcheck_enable_interrupt.value}, Boolean)
+		gcombo_interrupt_mode.enabled = MF({gcheck_enable_interrupt.value}, Boolean)
+		glabel_new_value.enabled = MF({gcheck_enable_interrupt.value}, Boolean)
+		gcheck_new_value.enabled = MF({gcheck_enable_interrupt.value}, Boolean)
+		glabel_edge_counter_overflow.enabled = MF({gcheck_enable_interrupt.value}, Boolean)
+		gcheck_edge_counter_overflow.enabled = MF({gcheck_enable_interrupt.value}, Boolean)
+		glabel_counter_overflow.enabled = MF({gcheck_enable_interrupt.value}, Boolean)
+		gcheck_counter_overflow.enabled = MF({gcheck_enable_interrupt.value}, Boolean)
+		glabel_gpr_overflow.enabled = MF({gcheck_enable_interrupt.value}, Boolean)
+		gcheck_gpr_overflow.enabled = MF({gcheck_enable_interrupt.value}, Boolean)
+		glabel_timeout_event.enabled = MF({gcheck_enable_interrupt.value}, Boolean)
+		gcheck_timeout_event.enabled = MF({gcheck_enable_interrupt.value}, Boolean)
+		glabel_glitch_evt.enabled = MF({gcheck_enable_interrupt.value}, Boolean)
+		gcheck_glitch_evt.enabled = MF({gcheck_enable_interrupt.value}, Boolean)
+	}
+	/* End   : APP Constructor */
+
+	/* Begin : File Generation */
+	def generateFiles()
+	{
+		copy("egtm_tim_ch_config.c", "egtm_tim_ch_config.c")
+		copy("egtm_tim_ch_config.h", "egtm_tim_ch_config.h")
+		generate("egtm_tim_ch_config_confc.tmpl", "egtm_tim_ch_config_conf.c")
+		generate("egtm_tim_ch_config_confh.tmpl", "egtm_tim_ch_config_conf.h")
+	}
+	/* End   : File Generation */
+}
