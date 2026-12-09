@@ -1,10 +1,10 @@
-# TC4 下载助手
+# TC4Assistant
 
 Windows 桌面程序，用于当前 TC4Dx 双工程结构。应用通过 ACS 自带的设备枚举工具、ELF 转换器和 AURIXFlasher 工作，不要求打开 IDE，不自行实现芯片烧录协议。
 
 ## 启动
 
-双击桌面 **TC4下载助手** 快捷方式，或启动 `bin/TC4Downloader.exe`。应用需要 Windows x64、.NET Framework 4.x 和已安装的 ACS；本机已编译验证。可执行文件不打包英飞凌工具链，换电脑使用时需安装 ACS 并指定其 `eclipse` 目录。
+构建完成后直接运行 `tools/TC4Assistant.exe`。依赖 Windows x64、.NET Framework 4.x 和已安装的 ACS；单个 EXE 内含模型转换器与脚本，换电脑使用时指定对应 ACS 的 `eclipse` 目录即可。
 
 1. **选择工程**：选择同时包含主控与 PPU 工程的根目录，也可选择其中一个工程目录。工具自动寻找两份 `Debug/*.hex`，缺少 HEX 时可使用 ELF。
 2. **刷新设备**：显示调试器名称和目标芯片。请选择标注 `TC4Dx` 的设备，名称中的 `TriBoard TC3XX` 属于调试器描述，不表示目标芯片是 TC3。
@@ -22,12 +22,12 @@ Windows 桌面程序，用于当前 TC4Dx 双工程结构。应用通过 ACS 自
 
 ## 单独更新的含义
 
-- 主控与 PPU 使用同一芯片的不同 Flash 分区。当前 PPU 的缓存地址为 `0x81300000–0x813FFFFF`，非缓存别名为 `0xA1300000–0xA13FFFFF`。
+- 主控与 PPU 使用同一芯片的不同 Flash 分区。当前 PPU 的 1.5 MiB 分区缓存地址为 `0x81280000–0x813FFFFF`，非缓存别名为 `0xA1280000–0xA13FFFFF`。
 - 工具读取 PPU 的 `ppu.lsl`，同时检查主控链接脚本确实保留同一块 NOLOAD 分区；不匹配就拒绝下载。
 - 只生成所选分区的 HEX。使用官方设备配置的物理擦除扇区表验证边界；分区不独占完整扇区、写入受限地址、镜像校验损坏等情况都会阻止操作。
 - 只擦除所选镜像实际用到的扇区，不整片擦除。不写 UCB / Boot Header，不支持直接加载 RAM-only PPU 镜像。因此首次使用的空白芯片仍需已有有效启动配置。
 - “单独下载 PPU”表示只更新 PPU 的 Flash 镜像；**PPU 不会独立完成上电启动**。主控程序必须初始化 PPU、复制代码并启动它，且共享内存协议与链接布局要兼容。
-- 当前屏幕＋摄像头例程不启动 PPU。若使用神经网络应用，需切回会调用 `ppu_interface_start()` 的主控程序。
+- 当前屏幕＋摄像头例程默认通过 `ppu_vision_init()` 启动 PPU；若更换自定义主控应用，需确保主控侧调用对应的 PPU 初始化接口。
 - 单独更新一个分区仍会复位整颗芯片，不能保持另一处理器不中断运行。首次使用或更改共享协议时应同时下载兼容的两份固件。
 
 ## 日志与设置
@@ -47,15 +47,26 @@ Windows 桌面程序，用于当前 TC4Dx 双工程结构。应用通过 ACS 自
 ## 构建与测试
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\tools\TC4Downloader\build.ps1
+powershell -ExecutionPolicy Bypass -File .\tools\TC4Assistant\build.ps1 -Onnx2cDirectory "转换器所在目录" -Test
 ```
+
+`model_tools/` 中的模型检查和转换脚本与 `onnx2c.exe` 一起打包进下载助手。
 
 使用 Windows 自带 .NET Framework C# 编译器，不下载 NuGet 包。编译器警告视为错误。测试涵盖 Intel HEX 校验和、EOF、地址溢出、地址别名冲突、分区隔离、擦除边界、主控/PPU 链接布局一致性，以及本工程两份真实 HEX/ELF 的转换与筛选。测试不会改写硬件。
 
 应用目前限定为 TC4Dx，并要求明确的 `PFLASHn.PPU` 与主控 `pflsn_ppu` 常量布局。无法识别的工程会明确报错，不根据文件名猜测写入地址。不包含在线变量观察、断点调试或 PPU 热更新。
 
-## ACS 能否分别下载
+## 与 ACS 自带烧录的区别
 
-当前 ACS 调试配置已有主控 `Enable Flashing` 和 `PPU/CDSP/SCR Cores` 页中的 PPU 选择项；本机已经通过取消 `Flash PPU` 只下载了主控。因此不能简单说自带 IDE 完全不支持分别选择。该桌面应用的目的，是把独立镜像选择、分区检查、下载和日志集中在一个入口。
+ACS 调试配置本身支持在 `Enable Flashing` 和 `PPU/CDSP/SCR Cores` 页中分别勾选主控与 PPU。TC4Assistant 的作用是把独立镜像选择、链接分区校验、烧录和模型部署整合在一个工具里，无需打开 IDE。
 
-PPU 的运行仍依赖 TriCore 初始化，见 [HighTec PPU 调试说明](https://docs.hightec-rt.com/tcf-quick-start-guide/supported-targets/ppu.html)。
+PPU 的运行仍依赖 TriCore 初始化，参考 [HighTec PPU 调试说明](https://docs.hightec-rt.com/tcf-quick-start-guide/supported-targets/ppu.html)。
+
+## 模型部署
+
+在上方选择包含 TC4 主控和 PPU 的工程，然后打开「模型部署」，选择 ONNX 文件和一个已安装 `onnx` 的 Python 3.8 或更新环境。没有模块时，可通过所选解释器执行 `python -m pip install onnx`。
+
+- 「检查模型」自动识别形状，试运行内置转换器并报告内存预算。选择 ACS 工具链后，按层报告 SIMD 算术和访存，并用所选工程的 `ppu.lsl` 对候选模型试链接，报告 PPU Flash 分区大小、占用、余量或超出量。检查过程在日志目录运行，完整固件的占用由「固件下载」中的编译确认。
+- 「部署」转换并更新原工程的 `model.c` 和 `ppu_model_config.h`。旧文件备份在本次日志目录。需要编译或烧录时，再进入「固件下载」选择对应操作。更换模型后，主控与 PPU 需要用同一份模型配置重新编译。
+
+输入使用静态 `[1,3,H,W]` RGB。Float32 输入使用 RGB/255，普通 UINT8 模型按 RGB/255 和模型的单张量 scale、zero_point 做输入映射。分类识别 `[1,C]`，已解码检测识别 `[1,N,6]`，YOLOv8 原始输出识别 `[1,4+C,N]`。最后一维是 6 时优先按已解码格式解释。最终的链接容量在 ACS 编译时确定。

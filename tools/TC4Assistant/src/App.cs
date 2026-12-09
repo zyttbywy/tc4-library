@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -11,10 +11,11 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml;
 
-[assembly: AssemblyTitle("TC4 下载助手")]
+[assembly: AssemblyTitle("TC4Assistant")]
+[assembly: AssemblyProduct("TC4Assistant")]
 [assembly: AssemblyVersion("1.0.0.0")]
 
-namespace TC4Downloader
+namespace TC4Assistant
 {
     static class Program
     {
@@ -27,7 +28,7 @@ namespace TC4Downloader
         }
     }
 
-    public sealed class MainForm : Form
+    public sealed partial class MainForm : Form
     {
         readonly TextBox project = new TextBox(), acs = new TextBox(), mainFile = new TextBox(), ppuFile = new TextBox();
         readonly ComboBox devices = new ComboBox();
@@ -48,7 +49,7 @@ namespace TC4Downloader
 
         public MainForm()
         {
-            Text = "TC4 下载助手";
+            Text = "TC4Assistant";
             Font = new Font("Microsoft YaHei UI", 9F);
             BackColor = Color.FromArgb(242, 245, 249);
             StartPosition = FormStartPosition.CenterScreen;
@@ -60,7 +61,7 @@ namespace TC4Downloader
             Controls.Add(page);
 
             Panel heading = new Panel { Dock = DockStyle.Fill };
-            heading.Controls.Add(new Label { Text = "TC4 下载助手", Font = new Font(Font.FontFamily, 21F, FontStyle.Bold), ForeColor = Color.FromArgb(21, 42, 68), Location = new Point(0, 0), AutoSize = true });
+            heading.Controls.Add(new Label { Text = "TC4Assistant", Font = new Font(Font.FontFamily, 21F, FontStyle.Bold), ForeColor = Color.FromArgb(21, 42, 68), Location = new Point(0, 0), AutoSize = true });
             heading.Controls.Add(new Label { Text = "选择工程与固件，分别更新主控或 PPU。写入后自动读回校验。", Location = new Point(2, 42), AutoSize = true, ForeColor = Color.DimGray });
             page.Controls.Add(heading, 0, 0);
 
@@ -117,6 +118,8 @@ namespace TC4Downloader
             log.Font = new Font("Consolas", 9F); log.BorderStyle = BorderStyle.None; log.WordWrap = false;
             page.Controls.Add(log, 0, 7);
             page.Controls.Add(new Label { Text = "单独下载只限定写入分区；复位会影响整颗芯片。PPU 必须由兼容的主控程序初始化并启动。", Dock = DockStyle.Fill, ForeColor = Color.DimGray, TextAlign = ContentAlignment.MiddleLeft }, 0, 8);
+            AddDeploymentTabs(page, files, modes, summary, actions);
+            LoadModelSettings();
             LoadSettings();
             logTimer.Interval = 120;
             logTimer.Tick += delegate {
@@ -220,47 +223,79 @@ namespace TC4Downloader
             Request r = ReadRequest();
             StartJob(verifyOnly ? "读回校验" : "下载并校验", delegate {
                 // Never use the cached preview: re-read and validate everything immediately before writing.
-                PreparedImage image = Analyze(r);
-                Toolchain.AssertBoard(r.Board, r.Acs);
-                string flasher = Path.Combine(Toolchain.FindFlasherDirectory(r.Acs), "AURIXFlasher.exe");
-                string args = "-gui off -hex " + Toolchain.Quote(image.Path) + " -id " + r.Board.Index +
-                    (verifyOnly ? " -erase off -prog off" : " -erase on -prog on") +
-                    " -ver on -ucb off -connect 6 -start " + (r.Run ? "on" : "off") +
-                    " -log " + Toolchain.Quote(Path.Combine(lastFolder, "flasher.xml"));
-                WriteLog("设备：" + r.Board); WriteLog("调用官方烧录器：" + args);
-                int exit;
-                string output = Toolchain.Run(flasher, args, WriteLog, out exit);
-                if (exit != 0 || !output.Contains("AURIXFlasher Exit Status: Pass") || !output.Contains("Flash memory matches expected value"))
-                    throw new InvalidOperationException("官方烧录器未报告校验成功。请查看日志；如果 ACS 正在调试，请先结束调试会话。");
-                WriteLog(verifyOnly ? "校验通过：Flash 与所选镜像一致。" : "下载完成，写入后读回校验通过。");
-                WriteLog(r.Run ? "已请求烧录器复位运行；屏幕和应用行为需在实板确认。" : "目标保持暂停，可由调试器接管或手动复位。");
+                WriteFirmware(r, verifyOnly);
             });
+        }
+        void WriteFirmware(Request r, bool verifyOnly)
+        {
+            WritePreparedFirmware(r, Analyze(r), verifyOnly);
+        }
+        void WritePreparedFirmware(Request r, PreparedImage image, bool verifyOnly)
+        {
+            Toolchain.AssertBoard(r.Board, r.Acs);
+            string flasher = Path.Combine(Toolchain.FindFlasherDirectory(r.Acs), "AURIXFlasher.exe");
+            string args = "-gui off -hex " + Toolchain.Quote(image.Path) + " -id " + r.Board.Index +
+                (verifyOnly ? " -erase off -prog off" : " -erase on -prog on") +
+                " -ver on -ucb off -connect 6 -start " + (r.Run ? "on" : "off") +
+                " -log " + Toolchain.Quote(Path.Combine(lastFolder, "flasher.xml"));
+            WriteLog("设备：" + r.Board); WriteLog("调用官方烧录器：" + args);
+            int exit;
+            string output = Toolchain.Run(flasher, args, WriteLog, out exit);
+            if (exit != 0 || !output.Contains("AURIXFlasher Exit Status: Pass") || !output.Contains("Flash memory matches expected value"))
+                throw new InvalidOperationException("官方烧录器未报告校验成功。请查看日志；如果 ACS 正在调试，请先结束调试会话。");
+            WriteLog(verifyOnly ? "校验通过：Flash 与所选镜像一致。" : "下载完成，写入后读回校验通过。");
+            WriteLog(r.Run ? "已请求烧录器复位运行；屏幕和应用行为需在实板确认。" : "目标保持暂停，可由调试器接管或手动复位。");
         }
         void Build()
         {
             Request r = ReadRequest();
             string partName = r.Part == DownloadPart.Main ? "仅主控" : r.Part == DownloadPart.Ppu ? "仅 PPU" : "主控 + PPU";
             StartJob((r.Clean ? "全量重编译" : "增量编译") + "（" + partName + "）", delegate {
-                ProjectInfo p = ProjectInfo.Find(r.Root);
-                string launcher = Path.Combine(r.Acs, "AURIX-configuration-studioc.exe");
-                if (!File.Exists(launcher)) throw new FileNotFoundException("未找到 ACS 命令行启动器。", launcher);
-                string ini = Path.Combine(lastFolder, "headless.ini");
-                File.WriteAllLines(ini, File.ReadAllLines(Path.Combine(r.Acs, "AURIX-configuration-studio.ini")).Where(s => s != "-showlocation"), Encoding.ASCII);
-                string workspaceKey;
-                using (SHA256 hash = SHA256.Create()) workspaceKey = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(p.Root.ToLowerInvariant() + "|" + r.Acs.ToLowerInvariant()))).Replace("-", "").Substring(0, 24);
-                string workspace = Path.Combine(appData, "build-workspaces", workspaceKey);
-                Directory.CreateDirectory(workspace);
-                string buildTarget = Toolchain.BuildTarget(p, r.Part);
-                WriteLog("编译范围：" + partName + "；ACS 目标：" + buildTarget + "。编译不会写入设备。");
-                WriteLog(r.Clean ? "全量模式：清理后重编译所选目标及 ACS 必需依赖。" : "增量模式：保留构建缓存，仅编译发生变化的文件。首次导入工程仍需初始化。" );
-                if (r.Part == DownloadPart.Main) WriteLog("主控工程引用 PPU，ACS 可能自动检查 PPU 构建依赖。Nothing to be done 表示没有重编译；这也不会下载 PPU。");
-                string args = "--launcher.ini " + Toolchain.Quote(ini) + " -nosplash --launcher.suppressErrors -application org.eclipse.cdt.managedbuilder.core.headlessbuild -data " + Toolchain.Quote(workspace) +
-                    " -import " + Toolchain.Quote(p.PpuDirectory) + " -import " + Toolchain.Quote(p.MainDirectory) + " -no-indexer -printErrorMarkers " + (r.Clean ? "-cleanBuild " : "-build ") + Toolchain.Quote(buildTarget);
-                int exit; string output = Toolchain.Run(launcher, args, WriteLog, out exit, r.Acs);
-                if (exit != 0 || !output.Contains("Headless build completed successfully")) throw new InvalidOperationException("编译未成功，请检查日志。");
-                WriteLog(r.Clean ? "全量编译完成。" : "增量编译完成；未修改的文件保留原有编译结果。");
+                BuildFirmware(r);
                 Ui(Discover);
             });
+        }
+
+        void BuildFirmware(Request r)
+        {
+            ProjectInfo p = ProjectInfo.Find(r.Root);
+            string launcher = Path.Combine(r.Acs, "AURIX-configuration-studioc.exe");
+            if (!File.Exists(launcher)) throw new FileNotFoundException("未找到 ACS 命令行启动器。", launcher);
+            string ini = Path.Combine(lastFolder, "headless.ini");
+            File.WriteAllLines(ini, File.ReadAllLines(Path.Combine(r.Acs, "AURIX-configuration-studio.ini")).Where(s => s != "-showlocation"), Encoding.ASCII);
+            string workspaceKey;
+            using (SHA256 hash = SHA256.Create()) workspaceKey = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(p.Root.ToLowerInvariant() + "|" + r.Acs.ToLowerInvariant()))).Replace("-", "").Substring(0, 24);
+            string workspace = Path.Combine(appData, "build-workspaces", workspaceKey);
+            Directory.CreateDirectory(workspace);
+            string buildTarget = Toolchain.BuildTarget(p, r.Part);
+            WriteLog("编译范围：" + r.Part + "；ACS 目标：" + buildTarget + "。编译不会写入设备。");
+            WriteLog(r.Clean ? "全量模式：清理后重编译所选目标及 ACS 必需依赖。" : "增量模式：保留构建缓存，仅编译发生变化的文件。首次导入工程仍需初始化。" );
+            if (r.Part == DownloadPart.Main) WriteLog("主控工程引用 PPU，ACS 可能自动检查 PPU 构建依赖。Nothing to be done 表示没有重编译；这也不会下载 PPU。");
+            string args = "--launcher.ini " + Toolchain.Quote(ini) + " -nosplash --launcher.suppressErrors -application org.eclipse.cdt.managedbuilder.core.headlessbuild -data " + Toolchain.Quote(workspace) +
+                " -import " + Toolchain.Quote(p.PpuDirectory) + " -import " + Toolchain.Quote(p.MainDirectory) + " -no-indexer -printErrorMarkers " + (r.Clean ? "-cleanBuild " : "-build ") + Toolchain.Quote(buildTarget);
+            int exit;
+            string output = Toolchain.Run(launcher, args, WriteLog, out exit, r.Acs);
+            if ((exit != 0 || !output.Contains("Headless build completed successfully")) &&
+                PpuSourcesRecovered(output))
+            {
+                WriteLog("ACS 首轮用了旧的 PPU 文件清单，随后已经补齐并成功链接。重试一次以清除首轮错误。");
+                string retry = args.Replace(" -cleanBuild ", " -build ");
+                output = Toolchain.Run(launcher, retry, WriteLog, out exit, r.Acs);
+            }
+            if (exit != 0 || !output.Contains("Headless build completed successfully"))
+            {
+                string error = output.Split('\n').Select(line => line.Trim())
+                    .FirstOrDefault(line => line.IndexOf("error:", StringComparison.OrdinalIgnoreCase) >= 0);
+                throw new InvalidOperationException(error == null ? "编译未成功，请检查日志。" : "编译未成功：" + error);
+            }
+            WriteLog(r.Clean ? "全量编译完成。" : "增量编译完成；未修改的文件保留原有编译结果。");
+        }
+
+        static bool PpuSourcesRecovered(string output)
+        {
+            int missing = output.LastIndexOf("ld.lld: error: undefined symbol: ppu_model_", StringComparison.Ordinal);
+            return missing >= 0 &&
+                   output.IndexOf("Finished building target: TC4_PPU.elf", missing, StringComparison.Ordinal) >= 0;
         }
 
         async void StartJob(string title, Action work)
@@ -333,6 +368,7 @@ namespace TC4Downloader
             XmlElement p = d.CreateElement("project"); p.InnerText = project.Text; root.AppendChild(p);
             XmlElement a = d.CreateElement("acs"); a.InnerText = acs.Text; root.AppendChild(a);
             d.Save(Path.Combine(appData, "settings.xml"));
+            SaveModelSettings();
         }
     }
 }

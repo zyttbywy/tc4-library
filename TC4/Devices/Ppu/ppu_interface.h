@@ -40,6 +40,11 @@ typedef struct
 } PpuClassificationResult;
 
 boolean ppu_interface_start(void);
+boolean ppu_interface_model_ready(void);
+boolean ppu_interface_submit_image(const uint16 *image, uint16 width, uint16 height,
+                                   uint16 stride, boolean swapBytes, uint32 *sequence);
+boolean ppu_interface_read_model_result(uint32 sequence, PpuInferenceResult *detections,
+                                       PpuClassificationResult *classification);
 uint32 ppu_interface_heartbeat(void);
 boolean ppu_interface_benchmark_read(PpuBenchmarkStatus *status);
 boolean ppu_interface_submit_rgb565(const uint16 *image,

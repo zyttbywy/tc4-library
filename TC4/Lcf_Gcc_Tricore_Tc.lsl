@@ -59,7 +59,6 @@ LCF_ISTACK5_SIZE = 1k;
 
 LCF_HEAP_SIZE = 4k;
 
-LCF_PPU_FLASH_SIZE  = 1M;
 LCF_PPU_LMURAM_SIZE = 512k;
 LCF_PPU_CSM_SIZE    = 512k;
 
@@ -191,8 +190,9 @@ MEMORY
     pfls4 (rx!p): org = 0x80E00000, len = 4M
     pfls4_nc (rx!p): org = 0xA0E00000, len = 4M
 
-    pfls5 (rx!p): org = 0x81200000, len = 2M
-    pfls5_nc (rx!p): org = 0xA1200000, len = 2M
+    /* Bank 5's first erase sector belongs to TriCore CPU5. */
+    pfls5 (rx!p): org = 0x81200000, len = 512K
+    pfls5_nc (rx!p): org = 0xA1200000, len = 512K
 
 	
     ucb (rx!p): org = 0xae400000, len = 80K
@@ -224,7 +224,7 @@ MEMORY
     ppu_csm (w!xp): org = 0x92080000, len = 512K
     ppu_csm_nc (w!xp): org = 0xb2080000, len = 512K
 
-    pfls5_ppu(rx!p): org = 0x81300000, len = 1024K
+    pfls5_ppu(rx!p): org = 0x81280000, len = 1536K
     ppu_vccm_nc(rx!p): org = 0xb2040000, len = 128K
 
     lmu_not_allocated1(rx!p): org = 0xB0400000, len = 2048K
@@ -2089,7 +2089,6 @@ REGION_ALIAS( default_rom , pfls5)
         CORE_SEC(.zdata) (LCF_DSPR0_START): FLAGS(awzl)
         {
             *Ifx_Ssw_Tc0.* (.zdata)
-            *Cpu0_Main.* (.zdata)
             *(.zdata_cpu0)
             *(.zdata_cpu0.*)
             . = ALIGN(2);
@@ -2098,7 +2097,6 @@ REGION_ALIAS( default_rom , pfls5)
         CORE_SEC(.zbss) (NOLOAD): FLAGS(awz)
         {
             *Ifx_Ssw_Tc0.* (.zbss)
-            *Cpu0_Main.* (.zbss)
             *(.zbss_cpu0)
             *(.zbss_cpu0.*)
         } > dsram0
@@ -2463,8 +2461,6 @@ SECTIONS
     CORE_SEC(.data) : FLAGS(awl)
     {
         *Ifx_Ssw_Tc0.* (.data)
-        *Cpu0_Main.* (.data)
-        *Cpu0_Main.* (.data.*)
         *(.data_cpu0)
         *(.data_cpu0.*)
         . = ALIGN(2);
@@ -2473,8 +2469,6 @@ SECTIONS
     CORE_SEC(.bss) (NOLOAD): FLAGS(aw)
     {
         *Ifx_Ssw_Tc0.* (.bss)
-        *Cpu0_Main.* (.bss)
-        *Cpu0_Main.* (.bss.*)
         *(.bss_cpu0)
         *(.bss_cpu0.*)
     } > dsram0
@@ -2577,14 +2571,6 @@ SECTIONS
         __PPU_CSM_END = .;
     } > ppu_csm_nc
 
-    .shared_mem_ppu_pfls5_ppu : FLAGS(aw)
-    {
-        . = ALIGN(64);
-        _fshared_pfls5_ppu = .;
-        . += LENGTH(pfls5_ppu);
-        _eshared_pfls5_ppu = .;
-    } > pfls5_ppu
-
     .shared_mem_ppu_ppu_vccm_nc : FLAGS(aw)
     {
         . = ALIGN(64);
@@ -2627,7 +2613,6 @@ SECTIONS
     CORE_SEC(.rodata) : FLAGS(arl)
     {
         *Ifx_Ssw_Tc0.* (.rodata)
-        *Cpu0_Main.* (.rodata)
         *(.rodata_cpu0)
         *(.rodata_cpu0.*)
     } > pfls0
@@ -2787,9 +2772,7 @@ SECTIONS
     {
         . = ALIGN(4);
         *Ifx_Ssw_Tc0.*(.text)
-        *Cpu0_Main.*(.text)
         *Ifx_Ssw_Tc0.*(.text.*)
-        *Cpu0_Main.*(.text.*)
         *(.text_cpu0)
         *(.text_cpu0.*)
 	. = ALIGN(4);
@@ -2988,13 +2971,15 @@ SECTIONS
         . = ALIGN(4);
     } > default_rom
 
-    CORE_SEC(.ppu_code) (ORIGIN(pfls5) + LENGTH(pfls5) - LCF_PPU_FLASH_SIZE) (NOLOAD) : FLAGS(axl)
+    CORE_SEC(.ppu_code) (ORIGIN(pfls5_ppu)) (NOLOAD) : FLAGS(axl)
     {
         __PPU_IF_CONSTANTS = .;
         __PPU_CODE_START = .;
-        . += LCF_PPU_FLASH_SIZE;
+        _fshared_pfls5_ppu = .;
+        . += LENGTH(pfls5_ppu);
         __PPU_CODE_END = .;
-    } > pfls5
+        _eshared_pfls5_ppu = .;
+    } > pfls5_ppu
 
     /*
      * C++ exception handling tables.  NOTE: gcc emits .eh_frame
@@ -3103,3 +3088,4 @@ SECTIONS
     .version_info    0 : { *(.version_info) }
     .boffs           0 : { KEEP (*(.boffs)) }
 }
+

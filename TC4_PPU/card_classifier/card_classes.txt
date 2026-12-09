@@ -1,6 +1,0 @@
-00_go_straight
-01_turn_left
-02_turn_right
-03_keep_left
-04_keep_right
-05_parking

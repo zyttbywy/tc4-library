@@ -1,0 +1,75 @@
+TC4Dx PINOUT
+===========
+
+Camera: SCC8660
+----------------
+Signal       TC4 pin       Connect to
+D0-D7        P00.0-P00.7   SCC8660 D0-D7
+PCLK         P02.1         SCC8660 PCLK
+VSYNC        P02.0         SCC8660 VSYNC
+SCCB SCL     P02.3         SCC8660 SCL
+SCCB SDA     P02.2         SCC8660 SDA
+
+Display: IPS200 / ST7789
+------------------------
+Signal       TC4 pin       Connect to
+SCLK         P20.13        IPS200 SCLK
+MOSI         P20.14        IPS200 MOSI
+CS           P20.7         IPS200 CS
+DC           P20.10        IPS200 DC
+RESET        P20.11        IPS200 RESET
+BL           P20.12        IPS200 BL
+
+BMI270 IMU: QSPI2
+-----------------
+Signal       TC4 pin       Connect to
+SCLK         P15.3         BMI270 SCLK
+MOSI         P15.5         BMI270 MOSI
+MISO         P15.2         BMI270 MISO
+CS           P15.0         BMI270 CS
+
+Encoder library (current source mapping)
+--------------------------------------
+The current camera demo uses pulse+direction: A is pulse, B/DIR is direction.
+Quadrature A/B is still available through Encoder_init(). Z/ENABLE are not configured.
+
+Encoder 1       TC4 pin       Function
+A               P33.4         TIM0_0 input
+B               P33.5         TIM0_1 input
+DIR             P33.5         Pulse/direction input (shared with B)
+Z / INDEX       not assigned  Not implemented in encoder.c
+ENABLE          not assigned  Not implemented in encoder.c
+
+Encoder 2       TC4 pin       Function
+A               P33.0         TC1_4 input
+B               P33.1         TC1_5 input
+DIR             P33.1         Pulse/direction input (shared with B)
+Z / INDEX       not assigned  Not implemented in encoder.c
+ENABLE          not assigned  Not implemented in encoder.c
+
+UART4
+-----
+Signal       TC4 pin       Connect to
+RX           P00.12        External controller TX
+TX           P00.9         External controller RX
+
+Wi-Fi SPI: QSPI3 (disabled by default)
+--------------------------------------
+Signal       TC4 pin       Connect to
+CS           P01.3         Wi-Fi CS
+INT/READY    P01.4         Wi-Fi INT/READY
+RESET        P02.11        Wi-Fi RESET
+SCLK         P01.7         Wi-Fi SCLK
+MOSI         P01.6         Wi-Fi MOSI
+MISO         P01.5         Wi-Fi MISO
+
+PPU
+---
+No external pins. TriCore and PPU communicate through on-chip shared memory.
+
+Software-only libraries
+-----------------------
+ColorBlob       Uses camera image buffers; no additional pins.
+Card matcher    Uses camera image buffers; no additional pins.
+LaneFollower    Uses image/algorithm data; no additional pins.
+MissionController Uses control values; no additional pins.

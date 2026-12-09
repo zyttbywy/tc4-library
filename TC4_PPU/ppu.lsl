@@ -36,9 +36,9 @@ _HEAPSIZE              = 0x00002000;         # crt module sets this size for USE
 
 MEMORY
 {
-    LMU9.CACHED        : ORIGIN = 0x90880000,                LENGTH = 256K          #Contains the data stored by PPU applications locally (cached address)
-    LMU9.UNCACHED      : ORIGIN = 0xB0880000 + 256K,         LENGTH = 256K          #Contains the data shared by PPU applications and other TC applications (non cached address)
-    PFLASH5.PPU        : ORIGIN = 0x81300000,                LENGTH = 1024K         #FLASH51 is reserved for PPU
+    LMU9.CACHED        : ORIGIN = 0x90880000,                LENGTH = 272K          # Model data and firmware overhead
+    LMU9.UNCACHED      : ORIGIN = 0xB0880000 + 272K,         LENGTH = 240K          # Shared PPU / TriCore data in the remainder of LMU9
+    PFLASH5.PPU        : ORIGIN = 0x81280000,                LENGTH = 1536K         # Last three 512 KiB sectors of PFLASH5
     CSM                : ORIGIN = 0x92080000,                LENGTH = 512K          #Local memory for PPU. Used as cached address (Tricore shall not access this memory during runtime)
     VCCM               : ORIGIN = 0xC0000000,                LENGTH = 128K
     LMU_NOT_ALLOCATED1 : ORIGIN = 0xB0400000,                LENGTH = 2048K         #Define to set up MPU not allocated allocation is done by TriCore but PPU might read

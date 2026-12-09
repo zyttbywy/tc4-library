@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 using System.Xml;
 
-namespace TC4Downloader
+namespace TC4Assistant
 {
     public enum DownloadPart { Main, Ppu, Both }
 
@@ -111,6 +111,7 @@ namespace TC4Downloader
     {
         public string Root, MainDirectory, PpuDirectory, MainFirmware, PpuFirmware;
         public AddressRange PpuFlash;
+        public uint PpuFlashOrigin;
         public static ProjectInfo Find(string selected)
         {
             string path = Path.GetFullPath(File.Exists(selected) ? Path.GetDirectoryName(selected) : selected);
@@ -133,6 +134,7 @@ namespace TC4Downloader
             if (m.Groups[3].Value.Equals("M", StringComparison.OrdinalIgnoreCase)) length *= 1024 * 1024;
             if (length == 0 || start + length > UInt32.MaxValue) throw new InvalidDataException("PPU 分区范围无效。");
             ProjectInfo info = new ProjectInfo { Root = root, MainDirectory = main, PpuDirectory = ppu,
+                PpuFlashOrigin = (uint)start,
                 PpuFlash = new AddressRange(FlashLayout.Normalize((uint)start), FlashLayout.Normalize((uint)(start + length))) };
             bool mainReservesPpu = false;
             foreach (string mainLinker in Directory.GetFiles(main, "*.lsl"))
@@ -290,10 +292,11 @@ namespace TC4Downloader
             int trailing = value.Length - value.TrimEnd('\\').Length;
             return "\"" + value + new string('\\', trailing) + "\"";
         }
-        public static string Run(string exe, string arguments, Action<string> log, out int exit, string toolPath = null)
+        public static string Run(string exe, string arguments, Action<string> log, out int exit, string toolPath = null, bool utf8 = false)
         {
             ProcessStartInfo info = new ProcessStartInfo(exe, arguments) { UseShellExecute = false, CreateNoWindow = true,
                 RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = System.IO.Path.GetDirectoryName(exe) };
+            if (utf8) { info.StandardOutputEncoding = Encoding.UTF8; info.StandardErrorEncoding = Encoding.UTF8; }
             if (toolPath != null) info.EnvironmentVariables["PATH"] = Path.Combine(toolPath, "tools") + ";" + Path.Combine(toolPath, "tricore-gcc11", "bin") + ";" + Path.Combine(toolPath, "arc-llvm", "bin") + ";" + Environment.GetEnvironmentVariable("PATH");
             StringBuilder output = new StringBuilder();
             object gate = new object();

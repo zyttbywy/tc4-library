@@ -29,4 +29,5 @@ tmp/
 /资料/
 
 # Windows desktop tool build products
-/tools/TC4Downloader/bin/
+/tools/TC4Assistant/bin/
+/tools/TC4Assistant.exe

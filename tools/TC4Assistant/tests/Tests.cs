@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace TC4Downloader
+namespace TC4Assistant
 {
     static class Tests
     {
@@ -73,7 +73,7 @@ namespace TC4Downloader
         static void RealProject(string root)
         {
             ProjectInfo project = ProjectInfo.Find(root);
-            Check(project.PpuFlash.Start == 0xA1300000 && project.PpuFlash.End == 0xA1400000, "Actual project PPU layout mismatch");
+            Check(project.PpuFlash.Start == 0xA1280000 && project.PpuFlash.End == 0xA1400000, "Actual project PPU layout mismatch");
             Check(ProjectInfo.Find(project.MainDirectory).Root == project.Root, "Main directory selection failed");
             Check(ProjectInfo.Find(Path.Combine(project.PpuDirectory, ".project")).Root == project.Root, "Project file selection failed");
             Check(Toolchain.BuildTarget(project, DownloadPart.Main) == "^TC4$/^Debug$", "Main-only build selects wrong target");
@@ -122,13 +122,18 @@ namespace TC4Downloader
             File.WriteAllText(Path.Combine(extra, ".cproject"), "not-a-tricore-project");
             File.WriteAllText(Path.Combine(ppu, "ppu.lsl"), "PFLASH5.PPU : ORIGIN = 0x81300000, LENGTH = 1024K + 512K");
             Reject(delegate { ProjectInfo.Find(root); }, "Arithmetic linker length silently truncated");
+            File.WriteAllText(Path.Combine(ppu, "ppu.lsl"), "PFLASH5.PPU : ORIGIN = 0x81280000, LENGTH = 1536K");
+            File.WriteAllText(linker, "pfls5_ppu(rx): org = 0x81280000, len = 1536K\nCORE_SEC(.ppu_code) (NOLOAD)");
+            ProjectInfo expanded = ProjectInfo.Find(root);
+            Check(expanded.PpuFlashOrigin == 0x81280000 && expanded.PpuFlash.End - expanded.PpuFlash.Start == 1536 * 1024,
+                "Expanded Flash partition not exposed to the model check");
             Check(Toolchain.Quote("C:\\") == "\"C:\\\\\"", "Trailing directory separator escaping failed");
         }
         static int Main(string[] args)
         {
             try
             {
-                temp = Path.Combine(Path.GetTempPath(), "TC4DownloaderTests-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(temp);
+                temp = Path.Combine(Path.GetTempPath(), "TC4AssistantTests-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(temp);
                 Parser(); Partition(); ProjectGuards();
                 if (args.Length > 0) RealProject(args[0]);
                 Console.WriteLine("PASS: " + checks + " checks. No hardware write operations performed."); return 0;

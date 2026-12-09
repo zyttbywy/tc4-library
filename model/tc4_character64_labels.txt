@@ -1,0 +1,10 @@
+﻿0 mickey_mouse
+1 pikachu
+2 spongebob_squarepants
+3 pleasant_sheep
+4 donald_duck
+5 nezha
+6 big_head_son
+7 gg_bond
+8 calabash_brothers
+9 grey_wolf

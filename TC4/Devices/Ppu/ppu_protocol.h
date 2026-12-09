@@ -2,18 +2,11 @@
 #define PPU_PROTOCOL_H
 
 #include <stdint.h>
+#include "ppu_model_config.h"
 
-#define PPU_SHARED_MAGIC        (0x50505542U)
-#define PPU_MODEL_INPUT_WIDTH   (96U)
-#define PPU_MODEL_INPUT_HEIGHT  (96U)
-#define PPU_MODEL_INPUT_CHANNELS (3U)
-#define PPU_MODEL_INPUT_PLANE_SIZE \
-    (PPU_MODEL_INPUT_WIDTH * PPU_MODEL_INPUT_HEIGHT)
-#define PPU_MODEL_INPUT_SIZE \
-    (PPU_MODEL_INPUT_CHANNELS * PPU_MODEL_INPUT_PLANE_SIZE)
+#define PPU_SHARED_MAGIC        (0x50505543U)
 #define PPU_INPUT_SLOT_COUNT    (2U)
 #define PPU_MAX_DETECTIONS      (3U)
-#define PPU_CARD_CLASS_COUNT    (6U)
 
 #define PPU_SLOT_EMPTY          (0U)
 #define PPU_SLOT_READY          (1U)
@@ -27,7 +20,7 @@ typedef struct
     uint16_t width;
     uint16_t height;
     uint16_t scoreQ15;
-    uint16_t reserved;
+    uint16_t classIndex;
 } PpuDetectionBox;
 
 typedef struct
@@ -58,6 +51,7 @@ typedef struct
     uint32_t resultScoreQ15;
     float resultMargin;
     PpuDetectionBox boxes[PPU_MAX_DETECTIONS];
+    uint32_t modelContract;
     PpuInputSlot slots[PPU_INPUT_SLOT_COUNT];
 } PpuSharedData;
 

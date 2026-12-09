@@ -1,15 +1,22 @@
 #include "camera_screen.h"
+#include "app_startup.h"
+#include "Devices/Ppu/ppu_vision.h"
 #include "DAVE.h"
 #include "IfxCpu.h"
 #include "IfxWtu.h"
 #include "Stm/Std/IfxStm.h"
 #include "Devices/IPS200/ips200.h"
 #include "Devices/SCC8660/scc8660.h"
+#include "Devices/BMI270/bmi270.h"
+#include "Devices/Encoder/encoder.h"
 
 #define PREVIEW_X (32U)
 #define PREVIEW_Y (24U)
 #define PREVIEW_WIDTH (256U)
 #define PREVIEW_HEIGHT (192U)
+#define ROI_SIZE ((SCC8660_WIDTH < SCC8660_HEIGHT) ? SCC8660_WIDTH : SCC8660_HEIGHT)
+#define ROI_X ((SCC8660_WIDTH - ROI_SIZE) / 2U)
+#define ROI_Y ((SCC8660_HEIGHT - ROI_SIZE) / 2U)
 #define STATUS_INTERVAL_MS (500U)
 #define FRAME_TIMEOUT_MS (2000U)
 
@@ -24,7 +31,11 @@ static void camera_screen_layout(void)
     ips200_full(RGB565_BLACK);
     ips200_set_font(IPS200_8X16_FONT);
     ips200_set_color(RGB565_WHITE, RGB565_BLACK);
+#if defined(PPU_MODEL_CAMERA_DEMO) && (PPU_MODEL_TASK == PPU_TASK_CLASSIFICATION)
+    ips200_show_string(8U, 4U, "CLASS: -");
+#else
     ips200_show_string(8U, 4U, "SCC8660 + IPS200");
+#endif
     ips200_draw_rect(PREVIEW_X - 1U, PREVIEW_Y - 1U,
                      PREVIEW_WIDTH + 2U, PREVIEW_HEIGHT + 2U,
                      RGB565_WHITE);
@@ -35,8 +46,8 @@ static void camera_screen_layout(void)
         ips200_fill_rect(296U, y, 20U, 24U, colors[7U - index]);
     }
     ips200_set_font(IPS200_6X8_FONT);
-    ips200_show_string(8U, 220U, "LCD FPS:      SHOWN:");
-    ips200_show_string(8U, 230U, "CAP:           LOST:");
+    ips200_show_string(8U, 220U, "GYRO RAW:");
+    ips200_show_string(8U, 230U, "ENC POS:");
 }
 
 static void camera_screen_status(const char *text, uint16 color)
@@ -47,17 +58,36 @@ static void camera_screen_status(const char *text, uint16 color)
     ips200_show_string(200U, 4U, text);
 }
 
+#if defined(PPU_MODEL_CAMERA_DEMO)
+static void camera_screen_draw_roi(void)
+{
+    const uint16 x = PREVIEW_X + ROI_X * PREVIEW_WIDTH / SCC8660_WIDTH;
+    const uint16 y = PREVIEW_Y + ROI_Y * PREVIEW_HEIGHT / SCC8660_HEIGHT;
+    const uint16 width = ROI_SIZE * PREVIEW_WIDTH / SCC8660_WIDTH;
+    const uint16 height = ROI_SIZE * PREVIEW_HEIGHT / SCC8660_HEIGHT;
+
+    ips200_fill_rect(x, y, width, 1U, RGB565_YELLOW);
+    ips200_fill_rect(x, y + height - 1U, width, 1U, RGB565_YELLOW);
+    ips200_fill_rect(x, y + 1U, 1U, height - 2U, RGB565_YELLOW);
+    ips200_fill_rect(x + width - 1U, y + 1U, 1U, height - 2U, RGB565_YELLOW);
+}
+#endif
+
 void camera_screen_example_run(void)
 {
     uint8 cameraStatus;
+#if defined(PPU_MODEL_CAMERA_DEMO)
+    PpuVisionResult inference;
+    boolean modelReady;
+#endif
     uint32 shownFrames = 0U;
-    uint32 intervalFrames = 0U;
     uint64 lastFrameTick;
     uint64 statusTick;
     uint64 statusInterval;
     uint64 frameTimeout;
-    uint64 ticksPerSecond;
     DAVE_STATUS_t daveStatus;
+    boolean imuReady;
+    boolean encoderReady;
 
     IfxWtu_disableCpuWatchdog(IfxWtu_getCpuWatchdogPassword());
     IfxWtu_disableSystemWatchdog(IfxWtu_getSystemWatchdogPassword());
@@ -74,6 +104,24 @@ void camera_screen_example_run(void)
     camera_screen_layout();
     camera_screen_status("CAM INIT", RGB565_YELLOW);
 
+    imuReady = (bmi270_init() == Bmi270_Status_ok);
+    /* The connected encoder exposes A + B/DIR. */
+    encoderReady = Encoder_init(Encoder_Mode_pulseDirection,
+                                Encoder_Mode_pulseDirection);
+    ips200_set_font(IPS200_6X8_FONT);
+    ips200_show_string(200U, 220U, imuReady ? "IMU OK" : "IMU ERR");
+    ips200_show_string(200U, 230U, encoderReady ? "ENC OK" : "ENC ERR");
+
+#if defined(PPU_MODEL_CAMERA_DEMO)
+    modelReady = (ppu_vision_init() == PPU_VISION_OK);
+    ips200_set_font(IPS200_6X8_FONT);
+    ips200_show_string(220U, 220U, modelReady ? "PPU READY" : "PPU ERROR");
+    if (modelReady && PPU_MODEL_TASK == PPU_TASK_BENCHMARK)
+    {
+        static const uint16 testImage[4] = {RGB565_BLACK, RGB565_RED, RGB565_GREEN, RGB565_BLUE};
+        (void)ppu_vision_submit(testImage, 2U, 2U, 2U, FALSE);
+    }
+#endif
     cameraStatus = scc8660_init();
     if (cameraStatus != 0U)
     {
@@ -88,7 +136,6 @@ void camera_screen_example_run(void)
 
     /* Start ERU / DMA camera interrupts after both devices are ready. */
     IfxCpu_enableInterrupts();
-    ticksPerSecond = (uint64)IfxStm_getFrequency();
     statusInterval = IfxStm_getTicksFromMilliseconds(STATUS_INTERVAL_MS);
     frameTimeout = IfxStm_getTicksFromMilliseconds(FRAME_TIMEOUT_MS);
     statusTick = IfxStm_get(&MODULE_CPU0);
@@ -107,18 +154,56 @@ void camera_screen_example_run(void)
                 ips200_show_rgb565_image(PREVIEW_X, PREVIEW_Y, &frame[0][0],
                                          SCC8660_WIDTH, SCC8660_HEIGHT,
                                          PREVIEW_WIDTH, PREVIEW_HEIGHT, 1U);
+#if defined(PPU_MODEL_CAMERA_DEMO)
+                if (modelReady)
+                {
+                    /* The vision API resizes the square and copies it before release. */
+                    (void)ppu_vision_submit(&frame[ROI_Y][ROI_X], ROI_SIZE, ROI_SIZE,
+                                            SCC8660_WIDTH, TRUE);
+                }
+#endif
                 scc8660_release_frame();
+#if defined(PPU_MODEL_CAMERA_DEMO)
+                camera_screen_draw_roi();
+#endif
                 ++shownFrames;
-                ++intervalFrames;
                 lastFrameTick = IfxStm_get(&MODULE_CPU0);
             }
         }
 
+#if defined(PPU_MODEL_CAMERA_DEMO)
+        if (modelReady && ppu_vision_poll(&inference) == PPU_VISION_OK)
+        {
+            ips200_set_font(IPS200_6X8_FONT);
+            ips200_set_color(RGB565_GREEN, RGB565_BLACK);
+            if (inference.task == PPU_TASK_CLASSIFICATION)
+            {
+                ips200_set_font(IPS200_8X16_FONT);
+                ips200_show_uint(64U, 4U, inference.classification.classIndex, 1U);
+            }
+            else if (inference.task == PPU_TASK_BENCHMARK)
+            {
+                PpuBenchmarkStatus benchmark;
+                ips200_show_string(220U, 220U, "PPU RUN:");
+                if (ppu_interface_benchmark_read(&benchmark))
+                {
+                    ips200_show_uint(270U, 220U, benchmark.runCount % 100000U, 5U);
+                    ips200_show_string(220U, 230U, "CYC:");
+                    ips200_show_uint(248U, 230U, benchmark.lastCycles, 10U);
+                }
+            }
+            else
+            {
+                ips200_show_string(220U, 220U, "BOX:");
+                ips200_show_uint(245U, 220U, inference.detections.count, 3U);
+                if (inference.detections.count != 0U)
+                    ips200_show_uint(272U, 220U, inference.detections.boxes[0].classIndex, 3U);
+            }
+        }
+#endif
         nowTick = IfxStm_get(&MODULE_CPU0);
         if ((nowTick - statusTick) >= statusInterval)
         {
-            uint32 fps = (uint32)(((uint64)intervalFrames * ticksPerSecond) /
-                                  (nowTick - statusTick));
             if ((nowTick - lastFrameTick) >= frameTimeout)
             {
                 camera_screen_status("NO FRAME", RGB565_RED);
@@ -129,12 +214,27 @@ void camera_screen_example_run(void)
             }
             ips200_set_font(IPS200_6X8_FONT);
             ips200_set_color(RGB565_WHITE, RGB565_BLACK);
-            ips200_show_uint(62U, 220U, fps, 4U);
-            ips200_show_uint(128U, 220U, shownFrames % 100000000U, 8U);
-            ips200_show_uint(32U, 230U, scc8660_capture_count % 100000000U, 8U);
-            ips200_show_uint(128U, 230U,
-                             scc8660_get_lost_frame_count() % 100000000U, 8U);
-            intervalFrames = 0U;
+            if (imuReady && bmi270_read_gyro())
+            {
+                ips200_show_int(68U, 220U, (sint32)bmi270_gyro_x, 5U);
+                ips200_show_int(122U, 220U, (sint32)bmi270_gyro_y, 5U);
+                ips200_show_int(176U, 220U, (sint32)bmi270_gyro_z, 5U);
+            }
+            else
+            {
+                ips200_show_string(68U, 220U, "----- ----- -----");
+            }
+            if (encoderReady)
+            {
+                ips200_show_int(68U, 230U,
+                                Encoder_getPosition(Encoder_Id_1), 7U);
+                ips200_show_int(176U, 230U,
+                                Encoder_getPosition(Encoder_Id_2), 7U);
+            }
+            else
+            {
+                ips200_show_string(68U, 230U, "-------   -------");
+            }
             statusTick = nowTick;
         }
     }

@@ -3,6 +3,7 @@
 
 /* Public library entry point. Hardware setup remains explicit in each module. */
 #include "Devices/BMI270/bmi270.h"
+#include "Devices/BMI270/siyuanshu.h"
 #include "Devices/ColorBlob/color_blob.h"
 #include "Devices/ColorBlob/card_matcher.h"
 #include "Devices/ColorBlob/color_lane.h"
@@ -19,3 +20,4 @@
 #include "Devices/WifiSpi/wifi_image_stream.h"
 
 #endif
+

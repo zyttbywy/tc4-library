@@ -33,16 +33,18 @@ static Encoder_Hardware g_encoderHardware[Encoder_Id_count] =
         .aPin = 4U,
         .bPort = &MODULE_P33,
         .bPin = 5U,
+        /* B/DIR shares the second encoder input pin on this connector. */
         .dirPort = &MODULE_P33,
-        .dirPin = 2U
+        .dirPin = 5U
     },
     {
         .aPort = &MODULE_P33,
         .aPin = 0U,
         .bPort = &MODULE_P33,
         .bPin = 1U,
+        /* B/DIR shares the second encoder input pin on this connector. */
         .dirPort = &MODULE_P33,
-        .dirPin = 3U
+        .dirPin = 1U
     }
 };
 
@@ -167,8 +169,6 @@ boolean Encoder_init(Encoder_Mode encoder1Mode, Encoder_Mode encoder2Mode)
         .value = 1U
     };
 
-    IfxPort_setPinModeInput(&MODULE_P33, 2U, IfxPort_InputMode_noPullDevice);
-    IfxPort_setPinModeInput(&MODULE_P33, 3U, IfxPort_InputMode_noPullDevice);
 
     result &= Encoder_initChannel(
         &g_encoderHardware[Encoder_Id_1].channelA,

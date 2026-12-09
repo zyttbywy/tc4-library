@@ -2,7 +2,11 @@
 
 面向 AURIX TC4Dx 的驱动、视觉处理和 PPU 推理库，附带当前应用工程。仓库保持 ACS 的原生工程结构，可直接编译现有应用，也可按模块复用。
 
-桌面 **TC4下载助手** 支持选择工程、仅主控 / 仅 PPU / 同时下载、地址预览、读回校验及编译；源码与说明在 [tools/TC4Downloader](tools/TC4Downloader/README.md)。
+配套工具 **TC4Assistant** 支持选择工程、仅主控 / 仅 PPU / 同时下载、地址预览、读回校验及编译；源码与说明在 [tools/TC4Assistant](tools/TC4Assistant/README.md)。
+
+PPU 已分为通信主循环、模型适配器和分类解析器；当前模型规格、转换限制与替换流程见 [PPU 模型说明](TC4_PPU/README.md)。
+
+板上内存分区、摄像头和屏幕的外设分配见 [TC4Dx 资源分配](MEMORY_LAYOUT.md)。 管脚明细见 [PINOUT.txt](PINOUT.txt)。
 
 ## 上电屏幕与摄像头例程
 
@@ -10,7 +14,7 @@
 
 摄像头配置失败会显示 `SCCB CONFIG FAILED` 或 `VSYNC NOT DETECTED`；初始化后连续 2 秒没有新画面会显示 `NO FRAME`。`LCD FPS` 是显示刷新率，不等于摄像头配置的 60 FPS；显示较慢时丢帧计数可能增长。
 
-例程仅运行屏幕和摄像头，不启动 PPU 推理、Wi-Fi 或运动命令发送。原识别应用仍在 `Cpu0_Main.c` 的 `app_vision_main()` 中。将 `TC4/app_startup.h` 的 `APP_STARTUP_CAMERA_SCREEN` 改为 `0U` 可恢复原应用，再重新编译。硬件引脚沿用当前驱动，见库使用说明。
+当前例程同时把摄像头帧提交给 PPU。主控把摄像头画面中心的正方形送给 PPU，并在屏幕显示预测类别序号。硬件引脚沿用当前驱动，见库使用说明。
 
 ## 快速使用
 
@@ -24,7 +28,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 其他安装位置可用 `-ACSPath 'D:\Infineon\ACS\eclipse'` 指定。脚本先清理旧构建，再依次构建 `TC4_PPU` 和 `TC4`；遇到编译错误或警告会失败。日志在 `.build/build.log`，固件在两个工程各自的 `Debug/` 目录。
 
-也可在 ACS 中通过 **File → Import → Existing Projects into Workspace** 导入 `TC4` 和 `TC4_PPU`，然后构建 `TC4`。主工程引用 PPU 工程，两者必须同时导入。烧录时为当前调试器新建调试配置，并添加 PPU 的 ELF；本机已有的调试配置保留在本地，不提交硬件序列号和绝对路径。
+也可在 ACS 中通过 **File → Import → Existing Projects into Workspace** 导入 `TC4` 和 `TC4_PPU`，然后构建 `TC4`。主工程引用 PPU 工程，两者必须同时导入。烧录时为当前调试器新建调试配置，并添加 PPU 的 ELF；调试配置含本机路径与调试器序列号，已加入 `.gitignore`。
 
 ## 库结构
 
@@ -36,27 +40,23 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 | `TC4/Dave/Generated/` | 当前板卡的时钟、定时器和中断等生成配置 |
 | `TC4/Dave/Model/` | ACS 配置模型，重新生成配置时使用 |
 | `TC4/Configurations/` | 芯片、启动和异常处理配置 |
-| `TC4/Cpu0_Main.c` | 当前应用示例和初始化顺序 |
-| `TC4_PPU/` | PPU 程序、模型、链接脚本、模型工具 |
+| `TC4/App_Main.c` | 摄像头、屏幕和 PPU 例程入口 |
+| `TC4_PPU/` | PPU 推理程序、链接脚本和部署工具 |
+| [`model/`](model/README.md) | 分类架构、参考 ONNX、训练入口和本地训练记录 |
 | `docs/库使用说明.md` | 模块入口、引脚、迁移及使用约束 |
 
 应用里可以 `#include "tc4_libs.h"`，也可以只包含需要的模块头文件。移植时需要一起保留依赖的 iLLD、配置、生成代码和链接脚本；不能只复制 `Devices` 后直接按普通 PC C 库编译。
 
-当前默认卡片识别模式为 `APP_CARD_MODE_BLOB_CLASSIFIER`（色块定位 + PPU 分类），在 `TC4/app_card_mode.h` 中选择。Wi-Fi、IMU 等启用开关与引脚说明见使用说明。PPU 当前模型是六类卡片分类器，八输出通道中的最后两通道用于填充；YOLO 分支不是当前模型已实现的检测能力。
+当前摄像头例程接入 [新版 80×80 加宽分类模型](TC4_PPU/README.md)。
 
-## 本机配置与资料
+## 本地配置说明
 
-- Wi-Fi 私有参数放在 `TC4/Devices/WifiSpi/wifi_spi_local.h`，已忽略。首次使用时从同目录的 `wifi_spi_local.example.h` 复制并填写；不填也能编译，默认 Wi-Fi 关闭。
-- `资料/` 中的三份硬件 PDF 留在当前工作区，作为本机参考，不纳入本次源码提交。
-- `Debug/`、`.metadata/`、`.build/`、日志、缓存和调试器配置不纳入版本控制。
-- 当前仓库保留原有 Git 历史；旧版本中的文件仍可从历史查阅。
-
-## 警告修复
-
-Shell 的 Backspace/Delete 原来使用 `strncpy` 搬移重叠内存，已改为 `memmove`，保留原有长度计算和字符串终止操作。PPU 自动生成模型删除了四个未使用的尺寸变量与三个未使用别名；量化常量和推理表达式保持不变。重新导出 `model.c` 后应再次编译检查。
-
-硬件行为需要在对应接线的实板上验证，编译通过不等同于实板功能验证。
+- Wi-Fi 私有参数放在 `TC4/Devices/WifiSpi/wifi_spi_local.h`（已忽略）。首次使用时可从同目录 `wifi_spi_local.example.h` 复制并填写；未配置时默认关闭 Wi-Fi，不影响编译。
+- `Debug/`、`.metadata/`、`.build/`、本地资料及调试器配置均不纳入版本控制。
+- 重新导出 `TC4_PPU/model.c` 后建议执行一次 `build.ps1` 检查编译警告。
 
 ## 第三方代码
 
-保留各源文件原有版权和许可说明。Infineon、器件驱动及模型相关代码分别遵循其原始条款，见 [第三方说明](docs/第三方说明.md)。本仓库未为全部第三方代码统一改授许可证。
+各源文件保留原有版权与许可声明，Infineon iLLD、器件驱动及模型工具代码均遵循各自原始条款，详见 [第三方说明](docs/第三方说明.md)。
+
+
